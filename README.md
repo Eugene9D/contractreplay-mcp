@@ -29,3 +29,9 @@ Inspect and test **ContractReplay** live in your browser on [Glama](https://glam
 ## License
 
 MIT - Operated by Play Rockets LLC (`support@agentcartfix.com`).
+
+
+## What's New in v1.2.0
+- **Input Constraint-Tightening Detection:** Flags numeric (`maximum` decreased, `minimum` increased), string (`minLength` increased, `maxLength` decreased), array bounds, and regex `pattern` tightening across both MCP `tools/list` schemas and OpenAPI 3.0/3.1 specs with concrete boundary replay failure cases (`exit 1`).
+- **Advisory Unevaluated Coverage Guard:** Emits `ADVISORY_NO_REPLAY_COVERAGE` instead of overclaiming `SAFE_NON_BREAKING` when zero replay assertions exercise a modified path.
+- **Atomic Idempotency-Key Deduplication & Webhook Fulfillment:** Guaranteed single-credit debit on retried `POST /v1/migrations` requests plus standalone refund policy (`https://replay.agentcartfix.com/refunds`).
