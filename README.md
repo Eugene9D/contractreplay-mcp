@@ -19,6 +19,13 @@ claude mcp add contractreplay -- npx -y github:Eugene9D/contractreplay-mcp
 
 Or connect directly via Streamable HTTP: `https://replay.agentcartfix.com/mcp`.
 
+
+## Glama MCP Connector & Online Inspector
+
+[![ContractReplay MCP connector](https://glama.ai/mcp/connectors/com.agentcartfix/mcp-breaking-change-replay/badges/score.svg)](https://glama.ai/mcp/connectors/com.agentcartfix/mcp-breaking-change-replay)
+
+Inspect and test **ContractReplay** live in your browser on [Glama](https://glama.ai/mcp/connectors/com.agentcartfix/mcp-breaking-change-replay) or the [Glama MCP Inspector](https://glama.ai/mcp/inspector).
+
 ## License
 
 MIT - Operated by Play Rockets LLC (`support@agentcartfix.com`).
