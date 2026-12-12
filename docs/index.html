@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP tools/list &amp; OpenAPI 3.x Breaking-Change Differ | ContractReplay</title>
+  <meta name="description" content="Free deterministic browser differ for Model Context Protocol (MCP tools/list) and OpenAPI 3.x breaking schema changes. Mint multi-partner sign-off packets.">
+  <style>
+    :root { --bg:#111214; --panel:#191a1d; --line:#303135; --text:#f2f1ed; --muted:#9ca0ab; --blue:#4875ff; --green:#2fd07c; --red:#ff5c6c; --mono:ui-monospace,'SF Mono',Menlo,monospace; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif; line-height:1.55; padding:28px 24px 64px; }
+    .wrap { max-width:1180px; margin:0 auto; }
+    .eyebrow { font-family:var(--mono); font-size:11px; color:var(--blue); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px; }
+    h1 { font-size:38px; font-weight:700; letter-spacing:-0.045em; line-height:1.08; margin-bottom:10px; }
+    .sub { color:var(--muted); font-size:16px; max-width:780px; margin-bottom:24px; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+    @media (max-width:860px) { .grid2 { grid-template-columns:1fr; } }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px; }
+    label { display:block; font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:6px; }
+    textarea { width:100%; background:var(--bg); border:1px solid var(--line); color:var(--text); padding:10px; border-radius:6px; font-family:var(--mono); font-size:12px; }
+    .btns { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+    button, a.btn { background:var(--blue); color:#fff; border:1px solid var(--blue); padding:10px 16px; border-radius:6px; font-weight:600; font-size:13.5px; cursor:pointer; text-decoration:none; }
+    a.btn.sec { background:var(--panel); border-color:var(--line); color:var(--text); }
+    pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:14px; font-family:var(--mono); font-size:12.5px; white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">OFFICIAL MCP REGISTRY: com.agentcartfix/mcp-breaking-change-replay</div>
+    <h1>Catch Silent MCP &amp; OpenAPI Breaking Changes Before Partners Break.</h1>
+    <p class="sub">Instant in-browser deterministic contract differ for MCP <code>tools/list</code> and OpenAPI 3.x schemas. When breaking changes appear, mint a zero-credential Partner Replay &amp; Sign-Off Packet on ContractReplay.</p>
+    <div class="grid2">
+      <div class="card">
+        <label>Baseline Contract (v1 MCP tools/list or OpenAPI JSON)</label>
+        <textarea id="baseJson" rows="12">{
+  "tools": [
+    {
+      "name": "create_shipment",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "required": ["order_id"],
+        "properties": {
+          "order_id": { "type": "string" },
+          "carrier": { "type": "string", "enum": ["ups", "fedex", "usps"] }
+        }
+      }
+    }
+  ]
+}</textarea>
+      </div>
+      <div class="card">
+        <label>Candidate Release Contract (v2)</label>
+        <textarea id="headJson" rows="12">{
+  "tools": [
+    {
+      "name": "create_shipment",
+      "annotations": { "readOnlyHint": false },
+      "inputSchema": {
+        "type": "object",
+        "required": ["order_id", "warehouse_code"],
+        "properties": {
+          "order_id": { "type": "integer" },
+          "carrier": { "type": "string", "enum": ["ups", "fedex"] },
+          "warehouse_code": { "type": "string" }
+        }
+      }
+    }
+  ]
+}</textarea>
+      </div>
+    </div>
+    <div class="btns">
+      <button type="button" onclick="runDiff()">Run Deterministic Breaking-Change Diff</button>
+      <a class="btn sec" href="https://replay.agentcartfix.com/?utm_source=github_pages">Mint Multi-Partner Sign-Off Packet &rarr;</a>
+      <a class="btn sec" href="https://github.com/Eugene9D/mcp-openapi-breaking-change-action">Install GitHub Action (@v1)</a>
+    </div>
+    <div class="card">
+      <label>Deterministic Breaking-Change Matrix</label>
+      <pre id="out">Click "Run Deterministic Breaking-Change Diff" to analyze v1 vs v2.</pre>
+    </div>
+  </div>
+  <script type="module">
+    function detectKind(doc) {
+  if (!doc || typeof doc !== 'object') return 'unknown';
+  if (doc.openapi || doc.swagger || doc.paths) return 'openapi';
+  if (Array.isArray(doc.tools) || Array.isArray(doc?.result?.tools)) return 'mcp';
+  return 'unknown';
+}
+
+function getMcpTools(doc) {
+  const arr = Array.isArray(doc.tools) ? doc.tools : (doc?.result?.tools || []);
+  const map = new Map();
+  for (const t of arr) {
+    if (t && typeof t.name === 'string') map.set(t.name, t);
+  }
+  return map;
+}
+
+function diffContracts(baseline, candidate) {
+  const kind = detectKind(baseline) !== 'unknown' ? detectKind(baseline) : detectKind(candidate);
+  const changes = [];
+
+  if (kind === 'mcp') {
+    const baseTools = getMcpTools(baseline);
+    const headTools = getMcpTools(candidate);
+
+    for (const [name, bt] of baseTools.entries()) {
+      if (!headTools.has(name)) {
+        changes.push({ code: 'MCP_TOOL_REMOVED', breaking: true, target: name, detail: `Tool '${name}' was removed.` });
+        continue;
+      }
+      const ht = headTools.get(name);
+      const bRo = Boolean(bt?.annotations?.readOnlyHint);
+      const hRo = Boolean(ht?.annotations?.readOnlyHint);
+      if (bRo && !hRo) {
+        changes.push({ code: 'MCP_READONLY_DOWNGRADED', breaking: true, target: name, detail: `annotations.readOnlyHint changed true -> false (breaks unattended agent auto-execution).` });
+      }
+      const bSchema = bt?.inputSchema || {};
+      const hSchema = ht?.inputSchema || {};
+      const bProps = bSchema.properties || {};
+      const hProps = hSchema.properties || {};
+      const bReq = new Set(bSchema.required || []);
+      const hReq = new Set(hSchema.required || []);
+
+      for (const reqField of hReq) {
+        if (!bReq.has(reqField)) {
+          changes.push({ code: 'MCP_REQUIRED_PARAM_ADDED', breaking: true, target: `${name}.${reqField}`, detail: `Input parameter '${reqField}' became required.` });
+        }
+      }
+      for (const [pName, bProp] of Object.entries(bProps)) {
+        if (!(pName in hProps)) {
+          changes.push({ code: 'MCP_PARAM_REMOVED', breaking: true, target: `${name}.${pName}`, detail: `Input property '${pName}' was removed.` });
+          continue;
+        }
+        const hProp = hProps[pName];
+        if (bProp?.type && hProp?.type && bProp.type !== hProp.type) {
+          changes.push({ code: 'MCP_PARAM_TYPE_CHANGED', breaking: true, target: `${name}.${pName}`, detail: `Type changed from '${bProp.type}' to '${hProp.type}'.` });
+        }
+        if (Array.isArray(bProp?.enum) && Array.isArray(hProp?.enum)) {
+          const removedVals = bProp.enum.filter((v) => !hProp.enum.includes(v));
+          if (removedVals.length > 0) {
+            changes.push({ code: 'MCP_ENUM_NARROWED', breaking: true, target: `${name}.${pName}`, detail: `Removed allowed enum value(s): ${removedVals.join(', ')}.` });
+          }
+        }
+      }
+      for (const pName of Object.keys(hProps)) {
+        if (!(pName in bProps) && !hReq.has(pName)) {
+          changes.push({ code: 'MCP_OPTIONAL_PARAM_ADDED', breaking: false, target: `${name}.${pName}`, detail: `Optional parameter '${pName}' added.` });
+        }
+      }
+    }
+    for (const name of headTools.keys()) {
+      if (!baseTools.has(name)) {
+        changes.push({ code: 'MCP_TOOL_ADDED', breaking: false, target: name, detail: `New tool '${name}' added.` });
+      }
+    }
+  } else if (kind === 'openapi') {
+    const bPaths = baseline?.paths || {};
+    const hPaths = candidate?.paths || {};
+    const methods = ['get', 'post', 'put', 'patch', 'delete'];
+    for (const [p, bItem] of Object.entries(bPaths)) {
+      if (!(p in hPaths)) {
+        changes.push({ code: 'OPENAPI_PATH_REMOVED', breaking: true, target: p, detail: `Endpoint path '${p}' removed.` });
+        continue;
+      }
+      const hItem = hPaths[p] || {};
+      for (const m of methods) {
+        if (bItem?.[m] && !hItem?.[m]) {
+          changes.push({ code: 'OPENAPI_OPERATION_REMOVED', breaking: true, target: `${m.toUpperCase()} ${p}`, detail: `Operation '${m.toUpperCase()} ${p}' removed.` });
+        } else if (bItem?.[m] && hItem?.[m]) {
+          const bParams = new Map((bItem[m].parameters || []).map((x) => [`${x.in}:${x.name}`, x]));
+          for (const hp of (hItem[m].parameters || [])) {
+            const key = `${hp.in}:${hp.name}`;
+            const bp = bParams.get(key);
+            if (hp.required && (!bp || !bp.required)) {
+              changes.push({ code: 'OPENAPI_REQUIRED_PARAM_ADDED', breaking: true, target: `${m.toUpperCase()} ${p} (${hp.name})`, detail: `Parameter '${hp.name}' (${hp.in}) became required.` });
+            }
+          }
+        }
+      }
+    }
+    for (const p of Object.keys(hPaths)) {
+      if (!(p in bPaths)) {
+        changes.push({ code: 'OPENAPI_PATH_ADDED', breaking: false, target: p, detail: `New path '${p}' added.` });
+      }
+    }
+  }
+
+  const breaking = changes.filter((c) => c.breaking);
+  const nonBreaking = changes.filter((c) => !c.breaking);
+  return {
+    kind,
+    severity: breaking.length > 0 ? 'BREAKING_ACTION_REQUIRED' : 'SAFE_NON_BREAKING',
+    breaking_count: breaking.length,
+    non_breaking_count: nonBreaking.length,
+    changes,
+  };
+}
+
+    window.runDiff = function() {
+      const out = document.getElementById('out');
+      try {
+        const b = JSON.parse(document.getElementById('baseJson').value);
+        const h = JSON.parse(document.getElementById('headJson').value);
+        const res = diffContracts(b, h);
+        res.partner_signoff_portal = 'https://replay.agentcartfix.com/?utm_source=gh_pages_result';
+        out.textContent = JSON.stringify(res, null, 2);
+      } catch (e) {
+        out.textContent = 'JSON Parse Error: ' + e.message;
+      }
+    };
+    window.runDiff();
+  </script>
+</body>
+</html>

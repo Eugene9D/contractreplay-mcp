@@ -1,0 +1,43 @@
+{
+  "name": "contractreplay-mcp",
+  "version": "1.0.0",
+  "description": "Zero-dependency MCP stdio bridge to ContractReplay: deterministic MCP tools/list & OpenAPI 3.x breaking-change detection and multi-partner sign-off receipts.",
+  "mcpName": "com.agentcartfix/mcp-breaking-change-replay",
+  "bin": {
+    "contractreplay-mcp": "index.js"
+  },
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "README.md",
+    "LICENSE",
+    "server.json",
+    "glama.json",
+    "smithery.yaml"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "openapi",
+    "breaking-changes",
+    "api-governance",
+    "schema-diff",
+    "ci-cd",
+    "x402"
+  ],
+  "homepage": "https://replay.agentcartfix.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Eugene9D/contractreplay-mcp.git"
+  },
+  "author": "Play Rockets LLC <support@agentcartfix.com>",
+  "license": "MIT",
+  "playrockets": {
+    "service": "contractreplay",
+    "endpoint": "https://replay.agentcartfix.com/mcp",
+    "paymentHeader": "X-Payment-Proof"
+  }
+}
